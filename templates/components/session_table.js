@@ -16,6 +16,7 @@
     return n.toLocaleString(locale);
   }
   const fmtTokens = VCShared.fmtTokens;
+  const fmtDuration = VCShared.fmtDuration;
   const modelClass = VCShared.modelClass;
   const calcCacheEff = VCShared.calcCacheEff;
   const effStyle = VCShared.effStyle;
@@ -158,15 +159,8 @@
     { id: 'duration', label: 'Duration', group: 'volume', align: 'right', sortable: true,
       defaultIn: ['dashboard','projectDetail'],
       get: (s) => s.duration_min || 0,
-      total: (agg, ctx) => {
-        const d = agg.duration_min;
-        if (d < 60) return d.toFixed(d < 10 ? 1 : 0) + ' min';
-        return (d / 60).toLocaleString(ctx.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' h';
-      },
-      render: (s) => {
-        const d = s.duration_min || 0;
-        return d.toFixed(d < 10 ? 1 : 0) + ' min';
-      }
+      total: (agg) => fmtDuration(agg.duration_min),
+      render: (s) => fmtDuration(s.duration_min)
     },
     { id: 'messages', label: 'Messages', group: 'volume', align: 'right', sortable: true,
       defaultIn: ['dashboard','projectDetail'],

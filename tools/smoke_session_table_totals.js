@@ -54,7 +54,7 @@ const cell = (id) => T.totalCell(cols[id], agg, ctx);
 assert.strictEqual(cell('messages'), '15');
 assert.strictEqual(cell('total_tokens'), '1.1K');       // 100+60+800+100
 assert.strictEqual(cell('cost'), '$2.00');
-assert.strictEqual(cell('duration'), '1.5 h');
+assert.strictEqual(cell('duration'), '1h 30m');
 assert.ok(cell('tool_calls').includes('4'));
 assert.ok(cell('agent_dispatches').includes('2'));
 assert.strictEqual(cell('file_size'), '0.75');
@@ -67,7 +67,7 @@ assert.ok(cell('project').includes('2'), cell('project'));
   assert.strictEqual(cell(id), '', id + ' should be empty');
 });
 // Short durations stay in minutes
-assert.strictEqual(T.totalCell(cols.duration, T.aggregate([{ duration_min: 42 }]), ctx), '42 min');
+assert.strictEqual(T.totalCell(cols.duration, T.aggregate([{ duration_min: 42 }]), ctx), '42m');
 // Empty set does not crash
 assert.strictEqual(T.aggregate([]).count, 0);
 

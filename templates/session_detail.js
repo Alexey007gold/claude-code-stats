@@ -105,7 +105,7 @@ const toolCount = Object.values(sess.tools||{}).reduce((s,v)=>s+v,0);
 const sessEff = cacheEff(sess);
 const sessEffSt = effStyle(sessEff);
 document.getElementById('statsBar').innerHTML =
-  '<div class="stat-card"><div class="label">Duration</div><div class="value">'+sess.duration_min+'m</div></div>' +
+  '<div class="stat-card"><div class="label">Duration</div><div class="value">'+VCShared.fmtDuration(sess.duration_min)+'</div></div>' +
   '<div class="stat-card"><div class="label">Messages</div><div class="value" style="color:var(--green)">'+sess.messages+'</div></div>' +
   '<div class="stat-card"><div class="label">Tool Calls</div><div class="value" style="color:var(--cyan)">'+toolCount+'</div></div>' +
   '<div class="stat-card"><div class="label">Tokens</div><div class="value" style="color:var(--purple)">'+fmtTokens(sess.input_tokens+sess.output_tokens)+'</div></div>' +
