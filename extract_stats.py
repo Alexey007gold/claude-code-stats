@@ -202,7 +202,22 @@ PRICING = {
         "cache_read": 0.20, "cache_write_5m": 5.00, "cache_write_1h": 8.00,
         "display": "Opus 5.5"
     },
+    "claude-sonnet-5-5": {
+        "input": 2.00, "output": 10.00,
+        "cache_read": 0.10, "cache_write_5m": 2.50, "cache_write_1h": 4.00,
+        "display": "Sonnet 5.5"
+    },
+    "claude-haiku-5-5": {
+        "input": 0.10, "output": 0.50,
+        "cache_read": 0.01, "cache_write_5m": 0.125, "cache_write_1h": 0.20,
+        "display": "Haiku 5.5"
+    },
     # Claude 5
+    "claude-fable-5-1": {
+        "input": 10.00, "output": 50.00,
+        "cache_read": 0.25, "cache_write_5m": 12.50, "cache_write_1h": 20.00,
+        "display": "Fable 5.1"
+    },
     "claude-fable-5": {
         "input": 10.00, "output": 50.00,
         "cache_read": 1, "cache_write_5m": 12.50, "cache_write_1h": 20.00,
@@ -219,8 +234,8 @@ PRICING = {
         "display": "Opus 5"
     },
     "claude-sonnet-5": {
-        "input": 3.00, "output": 15.00,
-        "cache_read": 0.30, "cache_write_5m": 3.75, "cache_write_1h": 6.00,
+        "input": 2.00, "output": 10.00,
+        "cache_read": 0.20, "cache_write_5m": 2.50, "cache_write_1h": 4.00,
         "display": "Sonnet 5"
     },
     # Claude 4.8
@@ -2694,11 +2709,11 @@ function escHtml(s) {
 }
 
 const MODEL_COLORS = {
-  'Fable 5': '#f59e0b', 'Mythos 5': '#ec4899',
+  'Fable 5.1': '#fcd34d', 'Fable 5': '#f59e0b', 'Mythos 5': '#ec4899',
   'Opus 5.5': '#f3e8ff', 'Opus 5': '#e9d5ff', 'Opus 4.8': '#d8b4fe', 'Opus 4.7': '#c084fc', 'Opus 4.6': '#a855f7',
   'Opus 4.5': '#9333ea', 'Opus 4.1': '#7e22ce', 'Opus 4': '#6b21a8', 'Opus 3': '#581c87',
-  'Sonnet 5': '#93c5fd', 'Sonnet 4.6': '#60a5fa', 'Sonnet 4.5': '#3b82f6', 'Sonnet 4': '#2563eb', 'Sonnet 3.7': '#1d4ed8',
-  'Haiku 4.5': '#22c55e', 'Haiku 3.5': '#16a34a', 'Haiku 3': '#15803d',
+  'Sonnet 5.5': '#bfdbfe', 'Sonnet 5': '#93c5fd', 'Sonnet 4.6': '#60a5fa', 'Sonnet 4.5': '#3b82f6', 'Sonnet 4': '#2563eb', 'Sonnet 3.7': '#1d4ed8',
+  'Haiku 5.5': '#4ade80', 'Haiku 4.5': '#22c55e', 'Haiku 3.5': '#16a34a', 'Haiku 3': '#15803d',
   'Unknown': '#6b7280'
 };
 
