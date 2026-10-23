@@ -16,7 +16,11 @@
     "range_all": "Alle"
   },
   "filter": {
-    "placeholder": "Projekte filtern..."
+    "placeholder": "Projekte filtern...",
+    "all_projects": "Alle Projekte",
+    "select_all": "Alle / keine auswählen",
+    "no_match": "Keine passenden Projekte",
+    "n_projects": "{n} Projekte"
   },
   "kpi": {
     "api_equivalent": "API-\u00c4quivalent",

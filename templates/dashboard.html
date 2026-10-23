@@ -57,9 +57,20 @@
   <div class="vc-nav-inner">
     <div class="vc-nav-tabs" id="vcTabs"></div>
     <div class="vc-nav-right">
-      <div class="vc-filter">
-        <span class="vc-filter-prompt">&gt;</span>
-        <input type="text" id="vcQuickFilter" class="vc-filter-input" placeholder="__L_filter_placeholder__" />
+      <div class="vc-proj-filter" id="vcProjFilter">
+        <button type="button" class="vc-proj-btn" id="vcProjFilterBtn" aria-haspopup="true" aria-expanded="false"><span class="vc-filter-prompt">&gt;</span><span id="vcProjFilterLabel">__L_filter_all_projects__</span><span class="vc-proj-chev">&#9662;</span></button>
+        <div class="vc-proj-drop" id="vcProjFilterDrop" hidden>
+          <div class="vc-filter vc-proj-search">
+            <span class="vc-filter-prompt">&gt;</span>
+            <input type="text" id="vcQuickFilter" class="vc-filter-input" placeholder="__L_filter_placeholder__" autocomplete="off" />
+          </div>
+          <label class="vc-proj-item vc-proj-selectall">
+            <input type="checkbox" id="vcProjSelectAll" checked />
+            <span>__L_filter_select_all__</span>
+          </label>
+          <div class="vc-proj-list" id="vcProjFilterList"></div>
+          <div class="vc-proj-empty" id="vcProjFilterEmpty" hidden>__L_filter_no_match__</div>
+        </div>
       </div>
       <div class="vc-range" id="vcRange">
         <button class="vc-range-btn active" data-days="0">__L_top_range_all__</button>
@@ -72,11 +83,10 @@
   </div>
 </div>
 
-<!-- Legacy header: hidden, kept for JS compatibility (timeFilter, projectFilter, headerMeta) -->
+<!-- Legacy header: hidden, kept for JS compatibility (timeFilter, headerMeta) -->
 <div class="header" style="display:none">
   <h1><span>__L_header_title_prefix__</span> __L_header_title_suffix__</h1>
   <div class="time-filter" id="timeFilter"></div>
-  <input type="text" id="projectFilter" placeholder="Filter projects..." />
   <div class="meta" id="headerMeta"></div>
 </div>
 
@@ -216,7 +226,6 @@
     </div>
     <div class="chart-box sessions-box">
       <div class="session-filters">
-        <select id="filterProject"><option value="">__L_sessions_tab_all_projects__</option></select>
         <select id="filterSource"><option value="">__L_sessions_tab_all_sources__</option></select>
         <input type="text" id="filterSearch" placeholder="__L_sessions_tab_search_placeholder__">
         <button id="bulkDownloadBtn" class="bulk-download-btn" style="margin-left:auto" title="__L_sessions_tab_bulk_download_title__">&#11015; Download Sessions (0)</button>

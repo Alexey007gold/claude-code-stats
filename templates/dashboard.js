@@ -195,7 +195,160 @@ let currentDays = 0;
 let anonMode = false;
 let agentTypesChartInstance, agentDescsChartInstance, errorByCatChartInstance, errorByToolChartInstance,
     errorRateChartInstance, taskDonutChartInstance;
-let currentProjectFilter = '';
+let allGlobalProjNames = [];
+let globalProjSelection = null;
+const GLOBAL_PROJ_KEY = 'ccstats_globalProjFilter';
+const ACTIVE_TAB_KEY = 'ccstats_activeTab';
+const SESSION_FILTER_KEY = 'ccstats_sessionFilters';
+
+function lsGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function lsSet(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch (e) {}
+}
+
+function getGlobalProjSet() {
+  if (!globalProjSelection || globalProjSelection.size === 0) return null;
+  if (allGlobalProjNames.every(p => globalProjSelection.has(p))) return null;
+  return globalProjSelection;
+}
+
+function isGlobalProjChecked(p) {
+  return !getGlobalProjSet() || globalProjSelection.has(p);
+}
+
+function saveGlobalProjFilter() {
+  const set = getGlobalProjSet();
+  lsSet(GLOBAL_PROJ_KEY, set ? JSON.stringify([...set]) : null);
+}
+
+function restoreGlobalProjFilter() {
+  try {
+    const saved = JSON.parse(lsGet(GLOBAL_PROJ_KEY) || 'null');
+    if (!Array.isArray(saved)) return;
+    const known = new Set(allGlobalProjNames);
+    const kept = saved.filter(p => known.has(p));
+    globalProjSelection = kept.length ? new Set(kept) : null;
+  } catch (e) { globalProjSelection = null; }
+}
+
+function globalProjDisplayName(p) {
+  return anonMode ? anonName(p) : p;
+}
+
+function updateGlobalProjFilterBtn() {
+  const L = (D.locale && D.locale.filter) || {};
+  const set = getGlobalProjSet();
+  const label = document.getElementById('vcProjFilterLabel');
+  const btn = document.getElementById('vcProjFilterBtn');
+  let text = L.all_projects || 'All Projects';
+  if (set && set.size === 1) text = globalProjDisplayName([...set][0]);
+  else if (set) text = (L.n_projects || '{n} projects').replace('{n}', set.size);
+  if (label) label.textContent = text;
+  if (btn) {
+    btn.classList.toggle('is-filtered', !!set);
+    btn.title = set ? [...set].map(globalProjDisplayName).sort().join('\n') : '';
+  }
+  syncGlobalProjSelectAll();
+}
+
+function visibleGlobalProjBoxes() {
+  return [...document.querySelectorAll('#vcProjFilterList input[type=checkbox]')]
+    .filter(cb => !cb.closest('.vc-proj-item').hidden);
+}
+
+function syncGlobalProjSelectAll() {
+  const selectAll = document.getElementById('vcProjSelectAll');
+  if (!selectAll) return;
+  const boxes = visibleGlobalProjBoxes();
+  const n = boxes.filter(cb => cb.checked).length;
+  selectAll.checked = boxes.length > 0 && n === boxes.length;
+  selectAll.indeterminate = n > 0 && n < boxes.length;
+}
+
+function applyGlobalProjSearch() {
+  const q = (document.getElementById('vcQuickFilter')?.value || '').toLowerCase().trim();
+  let shown = 0;
+  document.querySelectorAll('#vcProjFilterList .vc-proj-item').forEach(item => {
+    const hit = !q || item.dataset.search.includes(q);
+    item.hidden = !hit;
+    if (hit) shown++;
+  });
+  const empty = document.getElementById('vcProjFilterEmpty');
+  if (empty) empty.hidden = shown > 0;
+  syncGlobalProjSelectAll();
+}
+
+function commitGlobalProjBoxes() {
+  const checked = [...document.querySelectorAll('#vcProjFilterList input[type=checkbox]')]
+    .filter(cb => cb.checked).map(cb => cb.value);
+  globalProjSelection = new Set(checked);
+  saveGlobalProjFilter();
+  updateGlobalProjFilterBtn();
+  applyFilter(currentDays);
+}
+
+function buildGlobalProjFilterList() {
+  const list = document.getElementById('vcProjFilterList');
+  if (!list) return;
+  const counts = {};
+  D.sessions.forEach(s => { if (s.project) counts[s.project] = (counts[s.project] || 0) + 1; });
+  list.textContent = '';
+  allGlobalProjNames.forEach(p => {
+    const label = document.createElement('label');
+    label.className = 'vc-proj-item';
+    const name = globalProjDisplayName(p);
+    label.dataset.search = name.toLowerCase();
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = p;
+    cb.checked = isGlobalProjChecked(p);
+    cb.addEventListener('change', commitGlobalProjBoxes);
+    const txt = document.createElement('span');
+    txt.className = 'vc-proj-name';
+    txt.textContent = name;
+    const cnt = document.createElement('span');
+    cnt.className = 'vc-proj-count';
+    cnt.textContent = counts[p] || 0;
+    label.appendChild(cb);
+    label.appendChild(txt);
+    label.appendChild(cnt);
+    list.appendChild(label);
+  });
+  applyGlobalProjSearch();
+  updateGlobalProjFilterBtn();
+}
+
+function initGlobalProjFilter() {
+  allGlobalProjNames = [...new Set(D.sessions.map(s => s.project).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  restoreGlobalProjFilter();
+  buildGlobalProjFilterList();
+  const wrap = document.getElementById('vcProjFilter');
+  const btn = document.getElementById('vcProjFilterBtn');
+  const drop = document.getElementById('vcProjFilterDrop');
+  const search = document.getElementById('vcQuickFilter');
+  const selectAll = document.getElementById('vcProjSelectAll');
+  if (!wrap || !btn || !drop) return;
+  const setOpen = open => {
+    drop.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && search) search.focus();
+  };
+  btn.addEventListener('click', e => { e.stopPropagation(); setOpen(drop.hidden); });
+  document.addEventListener('click', e => { if (!wrap.contains(e.target)) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drop.hidden) setOpen(false); });
+  search?.addEventListener('input', applyGlobalProjSearch);
+  selectAll?.addEventListener('change', () => {
+    const boxes = visibleGlobalProjBoxes();
+    boxes.forEach(cb => { cb.checked = selectAll.checked; });
+    commitGlobalProjBoxes();
+  });
+}
 
 function calcFilteredPlanCost(filteredDates, local) {
   // An empty range (or no configured plan) means nothing was paid in this
@@ -263,9 +416,8 @@ function fxForDate(dateStr) {
   return currentFx();
 }
 
-function filterData(days, projectFilter) {
+function filterData(days) {
   if (days !== undefined) currentDays = days;
-  if (projectFilter !== undefined) currentProjectFilter = projectFilter;
 
   let cutoff = '';
   if (currentDays > 0) {
@@ -274,14 +426,14 @@ function filterData(days, projectFilter) {
     cutoff = d.toISOString().slice(0, 10);
   }
 
-  const pf = currentProjectFilter.toLowerCase().trim();
+  const projSet = getGlobalProjSet();
 
   // Filter sessions by date AND project
   const hideEmpty = document.getElementById('hideEmptySessions')?.checked;
   let filteredSessions = D.sessions;
   if (hideEmpty) filteredSessions = filteredSessions.filter(s => s.messages > 0 || s.output_tokens > 0);
   if (cutoff) filteredSessions = filteredSessions.filter(s => (s.end ? s.end.slice(0, 10) : s.date) >= cutoff);
-  if (pf) filteredSessions = filteredSessions.filter(s => (s.project || '').toLowerCase().includes(pf));
+  if (projSet) filteredSessions = filteredSessions.filter(s => projSet.has(s.project));
   F.sessions = filteredSessions;
   recomputeIdleGapAggregate(F.sessions);
 
@@ -309,7 +461,7 @@ function filterData(days, projectFilter) {
   // messages >= 3). Any other combination: rebuild from sessions,
   // distributing each multi-day session across its actual activity days via
   // s.per_day (single-day sessions fall back to s.date).
-  const noFilter = currentDays === 0 && !pf && !!hideEmpty;
+  const noFilter = currentDays === 0 && !projSet && !!hideEmpty;
   const _q = (sv, q) => {
     const n = sv.length;
     if (n === 0) return 0;
@@ -606,8 +758,8 @@ function initTimeFilter() {
   });
 }
 
-function applyFilter(days, projectFilter) {
-  filterData(days, projectFilter);
+function applyFilter(days) {
+  filterData(days);
 
   // Destroy all existing Chart.js instances
   Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); delete charts[k]; } });
@@ -860,6 +1012,7 @@ function activateTabByName(name, updateHash) {
     rangeEl.classList.toggle('is-muted', muted);
     rangeEl.title = muted ? 'Range filter does not apply to Plan & Billing (always full period)' : '';
   }
+  lsSet(ACTIVE_TAB_KEY, name);
   if (updateHash) {
     const newHash = '#' + name;
     if (location.hash !== newHash) {
@@ -875,6 +1028,12 @@ function activateTabByName(name, updateHash) {
 // map an old bookmark resolves to null and silently lands on the default
 // tab instead of the content it pointed at.
 const TAB_ALIASES = { projects: 'activity', agents: 'insights' };
+
+function storedTab() {
+  const saved = lsGet(ACTIVE_TAB_KEY);
+  const name = saved && (TAB_ALIASES[saved] || saved);
+  return name && TAB_NAMES.find(t => t.id === name) ? name : null;
+}
 
 function tabFromHash() {
   const h = (location.hash || '').slice(1).split('?')[0];
@@ -1681,11 +1840,9 @@ function loadJSZip() {
 
 function getFilteredSessions() {
   let list = [...F.sessions];
-  const proj = document.getElementById('filterProject').value;
   const src = document.getElementById('filterSource').value;
   const search = document.getElementById('filterSearch').value.toLowerCase();
 
-  if (proj) list = list.filter(s => s.project === proj);
   if (src) list = list.filter(s => s.source === src);
   if (search) list = list.filter(s =>
     (s.first_prompt || '').toLowerCase().includes(search) ||
@@ -1699,23 +1856,26 @@ function getFilteredSessions() {
   return list;
 }
 
-function renderSessions() {
-  const sel = document.getElementById('filterProject');
-  const currentVal = sel.value;
-  // Clear and rebuild options from filtered sessions
-  while (sel.options.length > 1) sel.remove(1);
-  const projects = [...new Set(F.sessions.map(s => s.project))].sort();
-  projects.forEach(p => {
-    const o = document.createElement('option');
-    o.value = p; o.textContent = anonMode ? anonName(p) : p;
-    sel.appendChild(o);
-  });
-  // Restore selection if still valid
-  if (projects.includes(currentVal)) sel.value = currentVal;
+function saveSessionTabFilters() {
+  lsSet(SESSION_FILTER_KEY, JSON.stringify({
+    source: document.getElementById('filterSource').value,
+    search: document.getElementById('filterSearch').value,
+  }));
+}
 
-  // Source filter
+function restoreSessionTabFilters() {
+  try {
+    const saved = JSON.parse(lsGet(SESSION_FILTER_KEY) || 'null');
+    if (!saved) return;
+    if (typeof saved.search === 'string') document.getElementById('filterSearch').value = saved.search;
+    if (typeof saved.source === 'string') document.getElementById('filterSource').dataset.pending = saved.source;
+  } catch (e) {}
+}
+
+function renderSessions() {
   const srcSel = document.getElementById('filterSource');
-  const currentSrc = srcSel.value;
+  const currentSrc = srcSel.dataset.pending != null ? srcSel.dataset.pending : srcSel.value;
+  delete srcSel.dataset.pending;
   while (srcSel.options.length > 1) srcSel.remove(1);
   const sources = [...new Set(F.sessions.map(s => s.source).filter(Boolean))].sort();
   sources.forEach(src => {
@@ -1751,6 +1911,7 @@ function renderSessions() {
       anonSource: anonSource,
       hideChatInAnon: true,
       showExportButtons: true,
+      persistPage: true,
       onChange: updateBulkBtnLabel
     });
   } else {
@@ -2766,11 +2927,11 @@ enhanceResizableTable(document.getElementById('plansTable'), [300, 130, 90, 90])
 
 // ── Filter events ──────────────────────────────────────────────────────
 function _applySessionFilter() {
+  saveSessionTabFilters();
   const filtered = getFilteredSessions();
   if (sessionTable) sessionTable.update(filtered);
   updateBulkBtnLabel();
 }
-document.getElementById('filterProject').addEventListener('change', _applySessionFilter);
 document.getElementById('filterSource').addEventListener('change', _applySessionFilter);
 document.getElementById('filterSearch').addEventListener('input', _applySessionFilter);
 document.getElementById('hideEmptySessions').addEventListener('change', () => { applyFilter(currentDays); });
@@ -2829,13 +2990,10 @@ try {
   if (typeof setupVcChartDefaults === 'function') setupVcChartDefaults();
 } catch (e) {}
 
-filterData(0, '');
+initGlobalProjFilter();
+restoreSessionTabFilters();
+filterData(0);
 initTimeFilter();
-let pfTimer;
-document.getElementById('projectFilter').addEventListener('input', function() {
-  clearTimeout(pfTimer);
-  pfTimer = setTimeout(() => applyFilter(undefined, this.value), 300);
-});
 initTabs();
 renderKPI();
 renderCosts();
@@ -2881,6 +3039,7 @@ document.addEventListener('keydown', function(e) {
     e.preventDefault();
     anonMode = !anonMode;
     document.body.classList.toggle('anon-mode', anonMode);
+    buildGlobalProjFilterList();
     // Re-render everything via applyFilter (handles cleanup)
     applyFilter(currentDays);
     // Top bar USER is set once at load and not covered by applyFilter
@@ -2936,7 +3095,7 @@ document.addEventListener('keydown', function(e) {
     // Wrapped so the rebuild's vcScrollChartsToEnd calls don't discard the
     // user's scroll position on the swipe charts (see vcWithScrollPreserved).
     if (typeof applyFilter === 'function') {
-      vcWithScrollPreserved(() => applyFilter(currentDays, currentProjectFilter));
+      vcWithScrollPreserved(() => applyFilter(currentDays));
     }
   });
 
@@ -2988,8 +3147,8 @@ document.addEventListener('keydown', function(e) {
   // Hash router: on page load, switch to the tab from #limits / #plan etc.
   // F5 preserves the visible tab because the URL still carries the hash.
   // hashchange handles back/forward and external hash edits.
-  const initial = tabFromHash();
-  if (initial) activateTabByName(initial, false);
+  const initial = tabFromHash() || storedTab();
+  if (initial) activateTabByName(initial, !tabFromHash());
   window.addEventListener('hashchange', () => {
     const t = tabFromHash();
     if (t) activateTabByName(t, false);
@@ -3007,18 +3166,6 @@ document.addEventListener('keydown', function(e) {
       if (rEl) rEl.textContent = days === 0 ? 'all' : days + 'd';
       applyFilter(days);
     });
-  });
-
-  // Quick filter: drives the same handler as #projectFilter (debounced)
-  let pfTimer;
-  const qf = document.getElementById('vcQuickFilter');
-  qf?.addEventListener('input', function() {
-    clearTimeout(pfTimer);
-    pfTimer = setTimeout(() => {
-      const legacy = document.getElementById('projectFilter');
-      if (legacy) legacy.value = qf.value;
-      applyFilter(undefined, qf.value);
-    }, 300);
   });
 
   // Insights sub-nav (one section visible at a time)
