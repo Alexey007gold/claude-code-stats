@@ -745,6 +745,11 @@ body.flow-hidden .left-column { max-height: calc(100vh - 180px); }
 .msg-time { color:var(--text2); }
 .msg-model { margin-left:auto; }
 .msg-tokens { color:var(--text2); font-size:11px; font-family:monospace; }
+.msg-copy-btn { margin-left:auto; background:none; border:none; color:var(--text2); cursor:pointer; padding:2px 5px; border-radius:var(--vc-radius-ctl); font-size:12px; line-height:1; opacity:0; transition:opacity .15s, color .15s; }
+.msg-model ~ .msg-copy-btn { margin-left:0; }
+.msg:hover .msg-copy-btn, .msg-copy-btn:focus-visible { opacity:.6; }
+.msg-copy-btn:hover { opacity:1; color:var(--text); background:var(--bg2); }
+.msg-copy-btn.copied { opacity:1; color:var(--vc-pos); }
 .ctx-1m-badge { display:inline-block; padding:1px 5px; border-radius:4px; font-size:10px; font-weight:700; letter-spacing:0.3px; background:rgba(168,85,247,0.16); color:var(--purple); border:1px solid rgba(168,85,247,0.4); margin-left:6px; vertical-align:middle; }
 .msg-content { font-size:13px; line-height:1.6; white-space:pre-wrap; word-break:break-word; }
 .msg-content code { background:var(--bg); padding:1px 4px; border-radius:3px; font-size:12px; }
@@ -763,6 +768,10 @@ body.flow-hidden .left-column { max-height: calc(100vh - 180px); }
 .tool-input-popup-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border); font-size:12px; font-weight:600; color:var(--text2); font-family:var(--vc-font-mono); }
 .tool-input-popup-close { cursor:pointer; font-size:16px; color:var(--text2); line-height:1; padding:2px 6px; border-radius:4px; }
 .tool-input-popup-close:hover { background:var(--bg3); color:var(--text); }
+.tool-input-popup-actions { display:flex; align-items:center; gap:6px; margin-left:auto; }
+.tp-copy-btn { background:none; border:1px solid var(--border); color:var(--text2); cursor:pointer; padding:2px 8px; border-radius:var(--vc-radius-ctl); font-size:11px; font-family:var(--vc-font-sans); transition:background-color .12s, border-color .12s, color .12s; }
+.tp-copy-btn:hover { background:var(--vc-accent-soft); border-color:var(--vc-accent); color:var(--vc-accent); }
+.tp-copy-btn.copied { background:var(--vc-pos-soft); border-color:var(--vc-pos); color:var(--vc-pos); }
 .tool-input-popup-body { overflow-y:auto; font-family:var(--vc-font-sans); }
 .tp-section { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text2); margin:12px 0 6px; padding-bottom:4px; border-bottom:1px solid var(--border); }
 .tp-section:first-child { margin-top:0; }
