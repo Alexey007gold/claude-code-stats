@@ -131,6 +131,49 @@ function renderMd(text) {
 
 // Chat panel
 const chatEl = document.getElementById('chatPanel');
+const TP = {
+  badge_title: '__L_session_detail_tp_badge_title__',
+  close: '__L_session_detail_tp_close__',
+  input: '__L_session_detail_tp_input__',
+  result: '__L_session_detail_tp_result__',
+  error: '__L_session_detail_tp_error__',
+  file: '__L_session_detail_tp_file__',
+  before: '__L_session_detail_tp_before__',
+  after: '__L_session_detail_tp_after__',
+  content: '__L_session_detail_tp_content__',
+  lines: '__L_session_detail_tp_lines__',
+  pages: '__L_session_detail_tp_pages__',
+  command: '__L_session_detail_tp_command__',
+  description: '__L_session_detail_tp_description__',
+  background: '__L_session_detail_tp_background__',
+  timeout: '__L_session_detail_tp_timeout__',
+  pattern: '__L_session_detail_tp_pattern__',
+  path: '__L_session_detail_tp_path__',
+  output_mode: '__L_session_detail_tp_output_mode__',
+  glob: '__L_session_detail_tp_glob__',
+  type: '__L_session_detail_tp_type__',
+  multiline: '__L_session_detail_tp_multiline__',
+  case_insensitive: '__L_session_detail_tp_case_insensitive__',
+  head_limit: '__L_session_detail_tp_head_limit__',
+  subject: '__L_session_detail_tp_subject__',
+  active_form: '__L_session_detail_tp_active_form__',
+  task_id: '__L_session_detail_tp_task_id__',
+  status: '__L_session_detail_tp_status__',
+  owner: '__L_session_detail_tp_owner__',
+  blocks: '__L_session_detail_tp_blocks__',
+  blocked_by: '__L_session_detail_tp_blocked_by__',
+  isolation: '__L_session_detail_tp_isolation__',
+  model: '__L_session_detail_tp_model__',
+  prompt: '__L_session_detail_tp_prompt__',
+  skill: '__L_session_detail_tp_skill__',
+  args: '__L_session_detail_tp_args__',
+  url: '__L_session_detail_tp_url__',
+  query: '__L_session_detail_tp_query__',
+  allowed_domains: '__L_session_detail_tp_allowed_domains__',
+  blocked_domains: '__L_session_detail_tp_blocked_domains__',
+  plan_file: '__L_session_detail_tp_plan_file__',
+  allowed_prompts: '__L_session_detail_tp_allowed_prompts__'
+};
 // Slug helper: timestamp -> URL-fragment-safe id, must match the form used
 // by the Limits-tab event-link in dashboard.js.
 function evtId(ts) { return 'evt-' + String(ts || '').replace(/[^a-zA-Z0-9]/g, '-'); }
@@ -148,6 +191,20 @@ function commandOutputTokens(idx) {
 }
 let chatHtml = '';
 let _lastChatDay = null;
+const toolInputStore = [];
+function toolBadgeHtml(t) {
+  const hasInput = !!(t.input && Object.keys(t.input).length > 0);
+  let dataAttr = '';
+  if (hasInput) {
+    dataAttr = ' data-tool-idx="'+toolInputStore.length+'" title="'+escHtml(TP.badge_title)+'"';
+    toolInputStore.push({name: t.name, input: t.input, result: t.result || null});
+  }
+  const cls = 'tool-badge'+(hasInput?' has-input':'')+(t.name==='Agent'?' agent':'');
+  return '<span class="'+cls+'"'+dataAttr+'>'
+    +'<span class="tool-name">'+escHtml(t.name)+'</span>'
+    +(t.detail ? '<span class="tool-detail">'+escHtml(t.detail)+'</span>' : '')
+    +'</span>';
+}
 msgs.forEach((m,i) => {
   if (m.timestamp) {
     const _d = fmtDate(m.timestamp);
@@ -225,14 +282,247 @@ msgs.forEach((m,i) => {
       thinkingHtml +
       '<div class="msg-content" id="mc'+i+'">'+renderMd(display)+'</div>' +
       (isLong ? '<div class="msg-expand" data-idx="'+i+'">Show full message ('+(m.content.length/1000).toFixed(1)+'K chars)</div>' : '') +
-      (m.tools && m.tools.length>0 ? '<div class="msg-tools">'+m.tools.map(t =>
-        '<span class="tool-badge"'+(t.name==='Agent'?' style="background:rgba(99,102,241,0.15);color:var(--accent2);border-color:var(--accent)"':'')+'>'
-        +escHtml(t.name)+(t.detail ? ' '+escHtml(t.detail) : '')+'</span>'
-      ).join('')+'</div>' : '') +
+      (m.tools && m.tools.length>0 ? '<div class="msg-tools">'+m.tools.map(toolBadgeHtml).join('')+'</div>' : '') +
     '</div>';
   }
 });
 chatEl.innerHTML = chatHtml;
+
+function formatToolPopup(entry) {
+  const frag = document.createDocumentFragment();
+  const inp = entry.input || {};
+  const name = entry.name || '';
+  function el(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  function section(title, isError) {
+    frag.appendChild(el('div', 'tp-section' + (isError ? ' tp-section-error' : ''), title));
+  }
+  function field(label, value) {
+    if (value === undefined || value === null || value === '') return;
+    const row = el('div', 'tp-field');
+    row.appendChild(el('span', 'tp-label', label + ': '));
+    row.appendChild(el('span', 'tp-value', String(value)));
+    frag.appendChild(row);
+  }
+  function codeField(label, text) {
+    if (text === undefined || text === null || text === '') return;
+    frag.appendChild(el('div', 'tp-label', label + ':'));
+    frag.appendChild(el('pre', 'tp-code', String(text)));
+  }
+  function jsonField(label, value) {
+    if (value === undefined || value === null) return;
+    codeField(label, JSON.stringify(value, null, 2));
+  }
+  function genericFields() {
+    Object.entries(inp).forEach(function(kv) {
+      const k = kv[0], v = kv[1];
+      if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') field(k, v);
+      else jsonField(k, v);
+    });
+  }
+  section(TP.input);
+  if (name === 'Edit') {
+    field(TP.file, inp.file_path);
+    if (inp.replace_all) field('replace_all', 'true');
+    const diffWrap = el('div', 'tp-diff');
+    const bc = el('div', 'tp-diff-col tp-diff-before');
+    const ac = el('div', 'tp-diff-col tp-diff-after');
+    bc.appendChild(el('div', 'tp-label', TP.before + ':'));
+    bc.appendChild(el('pre', 'tp-code', inp.old_string != null ? String(inp.old_string) : ''));
+    ac.appendChild(el('div', 'tp-label', TP.after + ':'));
+    ac.appendChild(el('pre', 'tp-code', inp.new_string != null ? String(inp.new_string) : ''));
+    diffWrap.appendChild(bc); diffWrap.appendChild(ac);
+    frag.appendChild(diffWrap);
+  } else if (name === 'Write') {
+    field(TP.file, inp.file_path);
+    codeField(TP.content, inp.content);
+  } else if (name === 'Read') {
+    field(TP.file, inp.file_path);
+    if (inp.offset != null || inp.limit != null) {
+      const from = inp.offset != null ? inp.offset : 0;
+      const to = inp.limit != null ? (from + inp.limit) : '…';
+      field(TP.lines, from + '–' + to);
+    }
+    if (inp.pages) field(TP.pages, inp.pages);
+  } else if (name === 'Bash') {
+    codeField(TP.command, inp.command);
+    if (inp.description) field(TP.description, inp.description);
+    if (inp.run_in_background) field(TP.background, 'true');
+    if (inp.timeout) field(TP.timeout, inp.timeout + 'ms');
+  } else if (name === 'Grep') {
+    field(TP.pattern, inp.pattern);
+    if (inp.path) field(TP.path, inp.path);
+    if (inp.output_mode) field(TP.output_mode, inp.output_mode);
+    if (inp.glob) field(TP.glob, inp.glob);
+    if (inp.type) field(TP.type, inp.type);
+    ['-A','-B','-C','context'].forEach(function(k){ if (inp[k] != null) field(k, inp[k]); });
+    if (inp.multiline) field(TP.multiline, 'true');
+    if (inp['-i']) field(TP.case_insensitive, 'true');
+    if (inp.head_limit != null) field(TP.head_limit, inp.head_limit);
+  } else if (name === 'Glob') {
+    field(TP.pattern, inp.pattern);
+    if (inp.path) field(TP.path, inp.path);
+  } else if (name === 'TaskCreate') {
+    field(TP.subject, inp.subject);
+    if (inp.activeForm) field(TP.active_form, inp.activeForm);
+    if (inp.description) codeField(TP.description, inp.description);
+  } else if (name === 'TaskUpdate') {
+    field(TP.task_id, inp.taskId);
+    if (inp.status) field(TP.status, inp.status);
+    if (inp.subject) field(TP.subject, inp.subject);
+    if (inp.owner) field(TP.owner, inp.owner);
+    if (inp.description) codeField(TP.description, inp.description);
+    if (inp.addBlocks) field(TP.blocks, JSON.stringify(inp.addBlocks));
+    if (inp.addBlockedBy) field(TP.blocked_by, JSON.stringify(inp.addBlockedBy));
+  } else if (name === 'TaskGet' || name === 'TaskOutput' || name === 'TaskStop' || name === 'TaskList') {
+    Object.entries(inp).forEach(function(kv){ field(kv[0], String(kv[1])); });
+  } else if (name === 'Agent') {
+    field(TP.type, inp.subagent_type || 'general-purpose');
+    if (inp.description) field(TP.description, inp.description);
+    if (inp.isolation) field(TP.isolation, inp.isolation);
+    if (inp.model) field(TP.model, inp.model);
+    if (inp.prompt) codeField(TP.prompt, inp.prompt);
+  } else if (name === 'Skill') {
+    field(TP.skill, inp.skill);
+    if (inp.args) field(TP.args, inp.args);
+  } else if (name === 'AskUserQuestion') {
+    const qs = Array.isArray(inp.questions) ? inp.questions : [];
+    qs.forEach(function(q, qi) {
+      frag.appendChild(el('div', 'tp-field', (qi+1) + '. ' + (q.question || '')));
+      if (Array.isArray(q.options)) {
+        q.options.forEach(function(opt) {
+          const row = el('div', 'tp-option');
+          row.appendChild(el('span', 'tp-label', opt.label + ': '));
+          row.appendChild(el('span', 'tp-value', opt.description || ''));
+          frag.appendChild(row);
+        });
+      }
+    });
+  } else if (name === 'WebFetch') {
+    field(TP.url, inp.url);
+    if (inp.prompt) codeField(TP.prompt, inp.prompt);
+  } else if (name === 'WebSearch') {
+    field(TP.query, inp.query);
+    if (Array.isArray(inp.allowed_domains)) field(TP.allowed_domains, inp.allowed_domains.join(', '));
+    if (Array.isArray(inp.blocked_domains)) field(TP.blocked_domains, inp.blocked_domains.join(', '));
+  } else if (name === 'ExitPlanMode') {
+    if (inp.planFilePath) field(TP.plan_file, inp.planFilePath);
+    if (inp.allowedPrompts && inp.allowedPrompts.length) jsonField(TP.allowed_prompts, inp.allowedPrompts);
+  } else {
+    genericFields();
+  }
+  if (entry.result) {
+    const r = entry.result;
+    section(TP.result + (r.is_error ? ' — ' + TP.error : ''), r.is_error);
+    frag.appendChild(el('pre', 'tp-code' + (r.is_error ? ' tp-code-error' : ''), formatResultContent(r.content || '')));
+  }
+  return frag;
+}
+
+function indentMultilineStrings(s) {
+  return s.replace(/"(?:[^"\\]|\\.)*"/g, function(m, offset) {
+    if (m.indexOf('\\n') < 0) return m;
+    const sol = s.lastIndexOf('\n', offset) + 1;
+    let indent = '';
+    while (sol + indent.length < s.length && s[sol + indent.length] === ' ') indent += ' ';
+    return m.replace(/\\n/g, '\n' + indent + '  ');
+  });
+}
+
+function deepUnescapeStrings(obj) {
+  const keys = Array.isArray(obj) ? obj.map(function(_, i) { return i; }) : Object.keys(obj);
+  keys.forEach(function(k) {
+    const v = obj[k];
+    if (typeof v === 'string') {
+      try {
+        const inner = JSON.parse(v);
+        if (typeof inner === 'object' && inner !== null) { obj[k] = inner; deepUnescapeStrings(inner); }
+      } catch (e) {}
+    } else if (typeof v === 'object' && v !== null) {
+      deepUnescapeStrings(v);
+    }
+  });
+}
+
+function formatResultContent(content) {
+  if (!content) return content;
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed && typeof parsed === 'object') deepUnescapeStrings(parsed);
+    return indentMultilineStrings(JSON.stringify(parsed, null, 2)).replace(/\\"/g, '"');
+  } catch (e) {
+    const r = content.replace(/\\n/g, '\n').replace(/\\"/g, '"');
+    return r.includes('\n') ? '\n' + r : r;
+  }
+}
+
+function balanceCodeBlocks(bodyEl, budget) {
+  const codes = Array.from(bodyEl.querySelectorAll('.tp-code'));
+  if (!codes.length) return;
+  codes.forEach(c => { c.style.height = 'auto'; c.style.maxHeight = 'none'; });
+  void bodyEl.offsetHeight;
+  const nH = codes.map(c => c.scrollHeight);
+  const totalN = nH.reduce((a, b) => a + b, 0);
+  const nonCode = Math.max(0, bodyEl.scrollHeight - totalN);
+  const avail = Math.max(0, budget - nonCode);
+  if (totalN <= avail) return;
+  const done = new Array(codes.length).fill(false);
+  let rem = avail;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const undone = done.filter(d => !d).length;
+    if (!undone) break;
+    const share = rem / undone;
+    for (let i = 0; i < codes.length; i++) {
+      if (!done[i] && nH[i] <= share) { done[i] = true; rem -= nH[i]; changed = true; }
+    }
+  }
+  const bigTotal = codes.reduce((s, _, i) => done[i] ? s : s + nH[i], 0);
+  const bigCount = done.filter(d => !d).length;
+  codes.forEach((c, i) => {
+    const h = done[i] ? nH[i] : (bigTotal ? Math.round(nH[i] / bigTotal * rem) : Math.round(rem / bigCount));
+    c.style.height = Math.max(40, h) + 'px';
+    c.style.maxHeight = c.style.height;
+  });
+}
+
+const toolPopup = document.createElement('div');
+toolPopup.className = 'vc tool-input-popup';
+toolPopup.innerHTML = '<div class="tool-input-popup-header"><span id="popupTitle"></span><span class="tool-input-popup-close" id="popupClose" title="'+escHtml(TP.close)+'">&#x2715;</span></div><div class="tool-input-popup-body" id="popupBody"></div>';
+document.body.appendChild(toolPopup);
+let activeToolBadge = null;
+function isToolPopupOpen() { return toolPopup.style.display === 'block'; }
+function closeToolPopup() { toolPopup.style.display = 'none'; activeToolBadge = null; }
+document.getElementById('popupClose').addEventListener('click', function(e) { e.stopPropagation(); closeToolPopup(); });
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && isToolPopupOpen()) { e.stopImmediatePropagation(); closeToolPopup(); }
+}, true);
+document.addEventListener('click', function(e) {
+  const badge = e.target.closest('.tool-badge.has-input');
+  if (badge) {
+    e.stopPropagation();
+    if (activeToolBadge === badge) { closeToolPopup(); return; }
+    activeToolBadge = badge;
+    const entry = toolInputStore[parseInt(badge.getAttribute('data-tool-idx'), 10)];
+    document.getElementById('popupTitle').textContent = entry ? entry.name : '';
+    const bodyEl = document.getElementById('popupBody');
+    const budget = window.innerHeight - 64;
+    bodyEl.textContent = '';
+    bodyEl.style.maxHeight = budget + 'px';
+    toolPopup.style.display = 'block';
+    if (entry) {
+      bodyEl.appendChild(formatToolPopup(entry));
+      balanceCodeBlocks(bodyEl, budget);
+    }
+  } else if (isToolPopupOpen() && !e.target.closest('.tool-input-popup')) {
+    closeToolPopup();
+  }
+});
 
 // Expand handlers
 document.querySelectorAll('.msg-expand').forEach(el => {
