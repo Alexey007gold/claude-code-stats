@@ -56,6 +56,7 @@ from claudestats_core.plan_analysis import (
     _plan_currency_symbol,
 )
 from claudestats_core.aggregate import project_display_name, build_dashboard_data
+from claudestats_core.history import group_history_by_session, history_messages
 
 # ── Configuration ──────────────────────────────────────────────────────────
 # Allows redirecting the config source via an environment variable, so
@@ -1982,10 +1983,11 @@ def build_session_flow(messages):
     return {"agents": agents, "events": events, "edges": edges}
 
 
-def generate_session_pages(sessions, session_list):
+def generate_session_pages(sessions, session_list, history=None):
     """Generate individual HTML pages for each session."""
     sessions_dir = OUTPUT_DIR / "sessions"
     sessions_dir.mkdir(exist_ok=True)
+    history_by_session = group_history_by_session(history)
 
     previous_keys = _load_page_keys("session")
     current_keys = {}
@@ -2008,6 +2010,8 @@ def generate_session_pages(sessions, session_list):
             continue
 
         messages = extract_session_messages(sid, project_dir)
+        if not messages and sess_data.get("from_history"):
+            messages = history_messages(history_by_session.get(sid, []))
 
         if not messages:
             sess_data["has_chat"] = False
@@ -2424,7 +2428,7 @@ def main():
     )
 
     print(f"\nGenerating session pages...")
-    generate_session_pages(sessions, data["sessions"])
+    generate_session_pages(sessions, data["sessions"], history=history)
 
     print(f"\nGenerating project pages...")
     project_slugs = generate_project_pages(data["sessions"], data=data)
