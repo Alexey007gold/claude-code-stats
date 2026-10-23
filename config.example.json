@@ -4,6 +4,7 @@
   "source_label": "current",
   "week_anchor": "mon",
   "hide_session_flow": false,
+  "skip_session_pages_for": [],
   "palette": "default",
   "favicon": "terracotta",
   "plan_history": [

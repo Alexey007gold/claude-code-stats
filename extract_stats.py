@@ -293,6 +293,7 @@ TEMPLATE_HTML = Path(__file__).parent / "dashboard_template.html"
 # ── Plan Configuration (from config.json) ────────────────────────────────
 PLAN_HISTORY = CONFIG.get("plan_history", [])
 PLAN_CAPACITY_OVERRIDE_PRO_USD = CONFIG.get("plan_capacity_override_pro_usd")
+SKIP_SESSION_PAGES_FOR = [str(p) for p in CONFIG.get("skip_session_pages_for", []) if p]
 
 import claudestats_core.settings as _core_settings
 _core_settings.configure(
@@ -2001,6 +2002,10 @@ def build_session_flow(messages):
     return {"agents": agents, "events": events, "edges": edges}
 
 
+def _skips_session_page(project_dir):
+    return any(p in project_dir for p in SKIP_SESSION_PAGES_FOR)
+
+
 def generate_session_pages(sessions, session_list, history=None):
     """Generate individual HTML pages for each session."""
     sessions_dir = OUTPUT_DIR / "sessions"
@@ -2015,6 +2020,10 @@ def generate_session_pages(sessions, session_list, history=None):
     for sess_data in session_list:
         sid = sess_data["session_id"]
         project_dir = sess_data.get("project_dir", "")
+
+        if _skips_session_page(project_dir):
+            sess_data["has_chat"] = False
+            continue
 
         # A page whose transcript, aggregates and template are all unchanged
         # would be rewritten byte for byte. Re-reading and re-parsing the

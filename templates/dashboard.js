@@ -2293,6 +2293,7 @@ function renderLimitsEventTimeline() {
     return;
   }
 
+  const pagelessSessions = new Set(D.sessions.filter(s => s.has_chat === false).map(s => s.session_id));
   const rows = cycles.map(cy => {
     const events = cy.limit_events || [];
     const cyStart = new Date(cy.start);
@@ -2312,7 +2313,7 @@ function renderLimitsEventTimeline() {
       // covers & < > which the old manual replace left unescaped.
       const titleAttr = escHtml(tooltip);
       const style = 'left:' + pct.toFixed(1) + '%';
-      if (ev.session_id) {
+      if (ev.session_id && !pagelessSessions.has(ev.session_id)) {
         // Anchor to the in-chat rate-limit marker (only meaningful for
         // explicit events). Slug form must match evtId() in session_detail.js.
         const frag = (ev.type === 'explicit' && ev.timestamp)

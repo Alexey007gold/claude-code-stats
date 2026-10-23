@@ -169,6 +169,7 @@ See [`config.example.json`](config.example.json) for all options:
 | `source_label`       | `string` | `"current"` | Label for the local `~/.claude` source in session metadata                   |
 | `week_anchor`        | `string` | `"mon"`     | Weekday (`"mon"`..`"sun"`) your weekly rate limit resets on; sets the weekly bucketing for the limits tracker and the week markers on the charts |
 | `hide_session_flow`  | `bool`   | `false`     | Hide the Session Flow visualization (for screenshots/recordings)             |
+| `skip_session_pages_for` | `array` | `[]`    | Project directory substrings whose sessions still count in all stats but get no individual session page (no Chat link) |
 | `palette`            | `string` | `"default"` | Chart color palette (`"default"` or `"colorblind"`); the colorblind palette is validated for red-green color vision deficiency, see [Palettes](#palettes) |
 | `favicon`            | `string` | `"terracotta"` | Favicon color (`"terracotta"` or `"indigo"`)                              |
 | `plan_history`       | `array`  | `[]`        | Your subscription plan history                                               |
