@@ -818,6 +818,17 @@ body.flow-hidden .left-column { max-height: calc(100vh - 180px); }
 .sidebar-row .label::after { content:':'; margin-right:0.5em; }
 .sidebar-row .val { font-weight:600; font-variant-numeric:tabular-nums; }
 .sidebar-tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; margin:2px; background:var(--bg3); }
+.files-card { max-height:320px; overflow-y:auto; }
+.file-row { align-items:center; gap:6px; }
+.file-row .file-name { font-family:var(--vc-font-mono, monospace); font-size:11px; color:var(--text2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+.file-row.delete .file-name { text-decoration:line-through; opacity:0.6; }
+.file-op-badge { font-size:9px; padding:1px 4px; border-radius:3px; flex-shrink:0; }
+.file-op-badge.write { background:var(--vc-pos-soft, rgba(34,197,94,0.15)); color:var(--vc-pos, var(--green)); }
+.file-op-badge.delete { background:var(--vc-neg-soft, rgba(239,68,68,0.15)); color:var(--vc-neg, var(--red)); }
+.file-op-summary { font-size:10px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--text2); }
+.file-op-count.write { color:var(--vc-pos, var(--green)); }
+.file-op-count.edit { color:var(--vc-accent, var(--blue)); }
+.file-op-count.delete { color:var(--vc-neg, var(--red)); }
 .compaction-timeline { margin-top:8px; }
 .compaction-event { padding:4px 8px; font-size:11px; color:var(--amber); border-left:2px solid var(--amber); margin-bottom:4px; }
 @media (max-width:1000px) { .main-layout { grid-template-columns:1fr; } .stats-bar { grid-template-columns:repeat(3,1fr); } .flow-container{display:none} .flow-container.visible{display:block;height:50%} }

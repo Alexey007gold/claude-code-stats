@@ -834,6 +834,36 @@ if (tools.length>0 || (sess.reasoning_output_tokens||0) > 0) {
       : '') +
     '</div>';
 }
+const FILES_L = {
+  changed: '__L_session_detail_files_changed__',
+  viewed: '__L_session_detail_files_viewed__',
+  write: '__L_session_detail_file_op_write__',
+  delete: '__L_session_detail_file_op_delete__'
+};
+const fileChanges = sess.file_changes || [];
+const viewedFiles = sess.viewed_files || [];
+function fileRow(path, op) {
+  const badge = FILES_L[op] ? '<span class="file-op-badge '+op+'">'+FILES_L[op]+'</span>' : '';
+  return '<div class="sidebar-row file-row '+(op||'view')+'" title="'+escHtml(path)+'">' +
+    '<span class="file-name">'+escHtml(path.split('/').pop() || path)+'</span>' + badge + '</div>';
+}
+if (fileChanges.length > 0) {
+  const counts = {write: 0, edit: 0, delete: 0};
+  fileChanges.forEach(fc => { counts[fc.op] = (counts[fc.op] || 0) + 1; });
+  const parts = [['write', '+'], ['edit', '~'], ['delete', '−']]
+    .filter(([op]) => counts[op] > 0)
+    .map(([op, sign]) => '<span class="file-op-count '+op+'">'+sign+counts[op]+'</span>');
+  sideHtml += '<div class="sidebar-card files-card"><h4>' + FILES_L.changed +
+    (parts.length ? ' <span class="file-op-summary">('+parts.join(' ')+')</span>' : '') + '</h4>' +
+    fileChanges.map(fc => fileRow(fc.path, fc.op)).join('') +
+    '</div>';
+}
+if (viewedFiles.length > 0) {
+  sideHtml += '<div class="sidebar-card files-card"><h4>' + FILES_L.viewed +
+    ' <span class="file-op-summary">('+viewedFiles.length+')</span></h4>' +
+    viewedFiles.map(f => fileRow(f, '')).join('') +
+    '</div>';
+}
 const skills = Object.entries(sess.skills||{}).sort((a,b)=>b[1]-a[1]);
 if (skills.length>0) {
   sideHtml += '<div class="sidebar-card"><h4>Skills Used</h4>' +
