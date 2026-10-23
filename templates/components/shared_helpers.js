@@ -32,6 +32,13 @@
     return String(n);
   }
 
+  function fmtDuration(min) {
+    const total = Math.round(Number(min) || 0);
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return h > 0 ? h + 'h ' + m + 'm' : m + 'm';
+  }
+
   function fmtUSD(n, decimals) {
     const d = decimals == null ? 2 : decimals;
     return '$' + (Number(n) || 0).toLocaleString(localeCode(), {
@@ -189,6 +196,7 @@
     localeCode: localeCode,
     escHtml: escHtml,
     fmtTokens: fmtTokens,
+    fmtDuration: fmtDuration,
     fmtUSD: fmtUSD,
     modelClass: modelClass,
     calcCacheEff: calcCacheEff,
