@@ -172,7 +172,12 @@ const TP = {
   allowed_domains: '__L_session_detail_tp_allowed_domains__',
   blocked_domains: '__L_session_detail_tp_blocked_domains__',
   plan_file: '__L_session_detail_tp_plan_file__',
-  allowed_prompts: '__L_session_detail_tp_allowed_prompts__'
+  allowed_prompts: '__L_session_detail_tp_allowed_prompts__',
+  copy_message: '__L_session_detail_tp_copy_message__',
+  copy_command: '__L_session_detail_tp_copy_command__',
+  copy_input: '__L_session_detail_tp_copy_input__',
+  copy_result: '__L_session_detail_tp_copy_result__',
+  copied: '__L_session_detail_tp_copied__'
 };
 // Slug helper: timestamp -> URL-fragment-safe id, must match the form used
 // by the Limits-tab event-link in dashboard.js.
@@ -278,6 +283,7 @@ msgs.forEach((m,i) => {
         thoughtBadge +
         (m.tokens ? '<span class="msg-tokens">'+fmtTokens(m.tokens.input)+'in / '+fmtTokens(m.tokens.output)+'out</span>' : '') +
         (m.tokens && turnContext(m.tokens) > CONTEXT_1M_THRESHOLD ? ctx1mBadge('Prompt context '+fmtTokens(turnContext(m.tokens))+' - exceeds the 200k standard window (1M enabled)') : '') +
+        '<button class="msg-copy-btn" data-copy-idx="'+i+'" title="'+escHtml(TP.copy_message)+'">&#128203;</button>' +
       '</div>' +
       thinkingHtml +
       '<div class="msg-content" id="mc'+i+'">'+renderMd(display)+'</div>' +
@@ -493,11 +499,26 @@ function balanceCodeBlocks(bodyEl, budget) {
 
 const toolPopup = document.createElement('div');
 toolPopup.className = 'vc tool-input-popup';
-toolPopup.innerHTML = '<div class="tool-input-popup-header"><span id="popupTitle"></span><span class="tool-input-popup-close" id="popupClose" title="'+escHtml(TP.close)+'">&#x2715;</span></div><div class="tool-input-popup-body" id="popupBody"></div>';
+toolPopup.innerHTML = '<div class="tool-input-popup-header"><span id="popupTitle"></span><span class="tool-input-popup-actions"><button class="tp-copy-btn" id="popupCopyInput"></button><button class="tp-copy-btn" id="popupCopyResult">'+escHtml(TP.copy_result)+'</button><span class="tool-input-popup-close" id="popupClose" title="'+escHtml(TP.close)+'">&#x2715;</span></span></div><div class="tool-input-popup-body" id="popupBody"></div>';
 document.body.appendChild(toolPopup);
 let activeToolBadge = null;
+let activeToolEntry = null;
 function isToolPopupOpen() { return toolPopup.style.display === 'block'; }
-function closeToolPopup() { toolPopup.style.display = 'none'; activeToolBadge = null; }
+function closeToolPopup() { toolPopup.style.display = 'none'; activeToolBadge = null; activeToolEntry = null; }
+function toolInputCopyLabel(entry) { return entry.name === 'Bash' ? TP.copy_command : TP.copy_input; }
+function toolInputCopyText(entry) {
+  const inp = entry.input || {};
+  if (entry.name === 'Bash' && typeof inp.command === 'string') return inp.command;
+  if (entry.name === 'Write' && typeof inp.content === 'string') return inp.content;
+  return JSON.stringify(inp, null, 2);
+}
+function copyWithFeedback(btn, text, doneHtml, restoreHtml, ms) {
+  return navigator.clipboard.writeText(text).then(() => {
+    btn.innerHTML = doneHtml;
+    btn.classList.add('copied');
+    setTimeout(() => { btn.innerHTML = restoreHtml; btn.classList.remove('copied'); }, ms);
+  });
+}
 document.getElementById('popupClose').addEventListener('click', function(e) { e.stopPropagation(); closeToolPopup(); });
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape' && isToolPopupOpen()) { e.stopImmediatePropagation(); closeToolPopup(); }
@@ -509,7 +530,16 @@ document.addEventListener('click', function(e) {
     if (activeToolBadge === badge) { closeToolPopup(); return; }
     activeToolBadge = badge;
     const entry = toolInputStore[parseInt(badge.getAttribute('data-tool-idx'), 10)];
+    activeToolEntry = entry || null;
     document.getElementById('popupTitle').textContent = entry ? entry.name : '';
+    const copyInputBtn = document.getElementById('popupCopyInput');
+    copyInputBtn.classList.remove('copied');
+    copyInputBtn.textContent = entry ? toolInputCopyLabel(entry) : '';
+    copyInputBtn.hidden = !entry;
+    const copyResultBtn = document.getElementById('popupCopyResult');
+    copyResultBtn.classList.remove('copied');
+    copyResultBtn.textContent = TP.copy_result;
+    copyResultBtn.hidden = !(entry && entry.result);
     const bodyEl = document.getElementById('popupBody');
     const budget = window.innerHeight - 64;
     bodyEl.textContent = '';
@@ -522,6 +552,23 @@ document.addEventListener('click', function(e) {
   } else if (isToolPopupOpen() && !e.target.closest('.tool-input-popup')) {
     closeToolPopup();
   }
+});
+document.getElementById('popupCopyInput').addEventListener('click', function(e) {
+  e.stopPropagation();
+  if (!activeToolEntry) return;
+  copyWithFeedback(this, toolInputCopyText(activeToolEntry), '&#10003; ' + escHtml(TP.copied), escHtml(toolInputCopyLabel(activeToolEntry)), 1500);
+});
+document.getElementById('popupCopyResult').addEventListener('click', function(e) {
+  e.stopPropagation();
+  if (!activeToolEntry || !activeToolEntry.result) return;
+  copyWithFeedback(this, activeToolEntry.result.content || '', '&#10003; ' + escHtml(TP.copied), escHtml(TP.copy_result), 1500);
+});
+chatEl.addEventListener('click', function(e) {
+  const btn = e.target.closest('.msg-copy-btn');
+  if (!btn) return;
+  e.stopPropagation();
+  const m = msgs[parseInt(btn.getAttribute('data-copy-idx'), 10)];
+  copyWithFeedback(btn, m ? (m.content || '') : '', '&#10003;', '&#128203;', 1500);
 });
 
 // Expand handlers
@@ -709,11 +756,7 @@ document.getElementById('copyBtn').addEventListener('click', function() {
     }
     lines.push('');
   });
-  navigator.clipboard.writeText(lines.join('\n')).then(() => {
-    btn.innerHTML = '&#10003; Copied!';
-    btn.classList.add('copied');
-    setTimeout(() => { btn.innerHTML = '&#128203; Copy'; btn.classList.remove('copied'); }, 2000);
-  });
+  copyWithFeedback(btn, lines.join('\n'), '&#10003; Copied!', '&#128203; Copy', 2000);
 });
 
 // Download filtered chat as Markdown
