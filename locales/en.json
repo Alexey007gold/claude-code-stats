@@ -383,7 +383,14 @@
     "tp_allowed_domains": "Allowed domains",
     "tp_blocked_domains": "Blocked domains",
     "tp_plan_file": "Plan file",
-    "tp_allowed_prompts": "Allowed prompts"
+    "tp_allowed_prompts": "Allowed prompts",
+    "ctx_title": "Context Window",
+    "ctx_cache_read": "Cache Read",
+    "ctx_cache_write": "Cache Write",
+    "ctx_input": "Input",
+    "ctx_output": "Output",
+    "ctx_total": "Context",
+    "ctx_turn": "Turn"
   },
   "cacheFlush": {
     "cardTitle": "Cache-flush anomalies (no gap)",

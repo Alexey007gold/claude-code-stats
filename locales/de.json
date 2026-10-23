@@ -383,7 +383,14 @@
     "tp_allowed_domains": "Erlaubte Domains",
     "tp_blocked_domains": "Gesperrte Domains",
     "tp_plan_file": "Plan-Datei",
-    "tp_allowed_prompts": "Erlaubte Prompts"
+    "tp_allowed_prompts": "Erlaubte Prompts",
+    "ctx_title": "Kontextfenster",
+    "ctx_cache_read": "Cache-Lesen",
+    "ctx_cache_write": "Cache-Schreiben",
+    "ctx_input": "Eingabe",
+    "ctx_output": "Ausgabe",
+    "ctx_total": "Kontext",
+    "ctx_turn": "Turn"
   },
   "cacheFlush": {
     "cardTitle": "Cache-Flush-Anomalien (ohne Pause)",

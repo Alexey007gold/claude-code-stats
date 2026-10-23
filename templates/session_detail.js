@@ -742,6 +742,30 @@ sideHtml += '<div class="sidebar-card"><h4>Token Breakdown</h4>' +
   '<div class="sidebar-row"><span class="label">Cache Read</span><span class="val">'+fmtTokens(sess.cache_read_tokens)+'</span></div>' +
   '<div class="sidebar-row"><span class="label">Cache Write</span><span class="val">'+fmtTokens(sess.cache_write_tokens)+'</span></div>' +
   '</div>';
+const CTX_L = {
+  title: '__L_session_detail_ctx_title__',
+  cache_read: '__L_session_detail_ctx_cache_read__',
+  cache_write: '__L_session_detail_ctx_cache_write__',
+  input: '__L_session_detail_ctx_input__',
+  output: '__L_session_detail_ctx_output__',
+  total: '__L_session_detail_ctx_total__',
+  turn: '__L_session_detail_ctx_turn__'
+};
+const ctxTurns = msgs.filter(m => m.role === 'assistant' && m.tokens).reduce((acc, m) => {
+  const t = m.tokens;
+  const row = {input: t.input || 0, cache_read: t.cache_read || 0, cache_write: t.cache_write || 0, output: t.output || 0};
+  if (row.input + row.cache_read + row.cache_write + row.output === 0) return acc;
+  const prev = acc[acc.length - 1];
+  if (prev && prev.input === row.input && prev.cache_read === row.cache_read && prev.cache_write === row.cache_write && prev.output === row.output) return acc;
+  acc.push(row);
+  return acc;
+}, []);
+const hasCtxChart = ctxTurns.length >= 2;
+if (hasCtxChart) {
+  sideHtml += '<div class="sidebar-card"><h4>' + CTX_L.title + '</h4>' +
+    '<div style="position:relative;height:180px"><canvas id="chartSessionContext"></canvas></div>' +
+    '</div>';
+}
 const toolTokens = sess.tool_tokens || {};
 const tools = Object.entries(sess.tools||{}).sort((a,b)=>b[1]-a[1]);
 const hasTokenAttribution = Object.keys(toolTokens).length > 0 || (sess.reasoning_output_tokens||0) > 0;
@@ -881,6 +905,99 @@ if (hasTokenAttribution && typeof Chart !== 'undefined') {
         },
       },
     });
+  }
+}
+
+const CTX_SERIES = [
+  {key: 'cache_read', slot: 0},
+  {key: 'cache_write', slot: 1},
+  {key: 'input', slot: 2},
+];
+const CTX_OUTPUT_SLOT = 3;
+function ctxChartColors() {
+  return {
+    grid: VCShared.token('--vc-grid', '#e7e9ee'),
+    tick: VCShared.token('--vc-fg-3', '#6b7280'),
+    legend: VCShared.token('--vc-fg-2', '#5b6473'),
+    panel: VCShared.token('--vc-panel', '#ffffff'),
+    fg: VCShared.token('--vc-fg', '#14161c'),
+  };
+}
+function tintCtxChart(chart) {
+  const c = ctxChartColors();
+  chart.data.datasets.forEach(ds => {
+    const col = VCShared.catColor(ds._slot);
+    ds.borderColor = col;
+    ds.backgroundColor = ds.stack === 'ctx' ? VCShared.hexRgba(col, 0.35) : col;
+  });
+  const o = chart.options;
+  o.scales.x.ticks.color = c.tick;
+  o.scales.y.ticks.color = c.tick;
+  o.scales.x.grid.color = c.grid;
+  o.scales.y.grid.color = c.grid;
+  o.plugins.legend.labels.color = c.legend;
+  o.plugins.tooltip.backgroundColor = c.panel;
+  o.plugins.tooltip.titleColor = c.fg;
+  o.plugins.tooltip.bodyColor = c.legend;
+  o.plugins.tooltip.footerColor = c.fg;
+  o.plugins.tooltip.borderColor = c.grid;
+}
+let sessionContextChart = null;
+if (hasCtxChart && typeof Chart !== 'undefined') {
+  const canvas = document.getElementById('chartSessionContext');
+  if (canvas) {
+    const pointRadius = ctxTurns.length > 40 ? 0 : 2;
+    const datasets = CTX_SERIES.map((s, i) => ({
+      label: CTX_L[s.key],
+      data: ctxTurns.map(t => t[s.key]),
+      stack: 'ctx',
+      fill: i === 0 ? 'origin' : '-1',
+      tension: 0.25,
+      pointRadius,
+      borderWidth: 1.5,
+      _slot: s.slot,
+    }));
+    datasets.push({
+      label: CTX_L.output,
+      data: ctxTurns.map(t => t.output),
+      stack: 'out',
+      fill: false,
+      tension: 0.25,
+      pointRadius,
+      borderWidth: 1.5,
+      borderDash: [4, 3],
+      _slot: CTX_OUTPUT_SLOT,
+    });
+    sessionContextChart = new Chart(canvas, {
+      type: 'line',
+      data: {labels: ctxTurns.map((_, i) => i + 1), datasets},
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {mode: 'index', intersect: false},
+        plugins: {
+          legend: {labels: {font: {size: 10}, boxWidth: 10, padding: 8}},
+          tooltip: {
+            borderWidth: 1,
+            callbacks: {
+              title: items => CTX_L.turn + ' ' + items[0].label,
+              label: ctx => ' ' + ctx.dataset.label + ': ' + fmtTokens(ctx.parsed.y),
+              footer: items => {
+                const t = ctxTurns[items[0].dataIndex];
+                return CTX_L.total + ': ' + fmtTokens(t.input + t.cache_read + t.cache_write);
+              },
+            },
+          },
+        },
+        scales: {
+          x: {ticks: {font: {size: 9}, maxTicksLimit: 10}, grid: {}},
+          y: {stacked: true, beginAtZero: true, ticks: {font: {size: 9}, callback: v => fmtTokens(v)}, grid: {}},
+        },
+      },
+    });
+    tintCtxChart(sessionContextChart);
+    sessionContextChart.update('none');
   }
 }
 
@@ -2200,6 +2317,10 @@ document.addEventListener('keydown', function(e) {
     const panel = VCShared.token('--vc-panel', '#ffffff');
     if (typeof Chart !== 'undefined' && Chart.defaults.elements.arc) {
       Chart.defaults.elements.arc.borderColor = panel;
+    }
+    if (sessionContextChart) {
+      tintCtxChart(sessionContextChart);
+      sessionContextChart.update('none');
     }
     const ds = sessionTokensChart && sessionTokensChart.data.datasets[0];
     if (!ds) return;
