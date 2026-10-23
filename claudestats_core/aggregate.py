@@ -9,6 +9,7 @@ from .limits import (_compute_5h_windows, _compute_weekly_buckets,
 from .plan_analysis import build_plan_analysis
 from .attribution import WRITE_CATEGORIES
 from .experiments import build_experiment_summary, session_experiment_ids
+from .history import history_only_sessions
 from .pricing import build_pricing_warnings, get_model_display
 from .sessions import split_session_by_day
 
@@ -61,6 +62,8 @@ def build_dashboard_data(sessions, stats_cache, dot_claude, history,
     total_cache_write = 0
     total_messages = 0
     seen_model_ids = set()
+
+    sessions = {**sessions, **history_only_sessions(history, sessions)}
 
     for sid, sess in sessions.items():
         timestamps = sorted(sess["timestamps"])
@@ -262,6 +265,7 @@ def build_dashboard_data(sessions, stats_cache, dot_claude, history,
             "git_ops": sess.get("git_ops", []),
             "source": sess.get("source", settings.SOURCE_LABEL),
             "is_subagent": bool(sess.get("is_subagent")),
+            "from_history": bool(sess.get("from_history")),
         })
 
     session_list.sort(key=lambda s: s["start"])
@@ -582,6 +586,7 @@ def build_dashboard_data(sessions, stats_cache, dot_claude, history,
             "total_input_tokens": total_input,
             "total_cache_read_tokens": total_cache_read,
             "total_cache_write_tokens": total_cache_write,
+            "total_prompts": len(history or []),
             "first_session": all_dates[0] if all_dates else "",
             "last_session": all_dates[-1] if all_dates else "",
             "total_projects": len(project_list),
