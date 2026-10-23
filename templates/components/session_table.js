@@ -466,7 +466,12 @@
 
     let isFullscreen = false;
 
-    let page = 0;
+    const persistPage = !!options.persistPage;
+    let page = persistPage ? Math.max(0, parseInt(loadSetting(ctx.context, 'page', 0), 10) || 0) : 0;
+    function setPage(n) {
+      page = n;
+      if (persistPage) saveSetting(ctx.context, 'page', page);
+    }
     let currentSessions = Array.isArray(sessions) ? sessions.slice() : [];
     let sortedCache = null;
 
@@ -722,7 +727,7 @@
             }
             saveSetting(ctx.context, 'sort', sort);
             sortedCache = null;
-            page = 0;
+            setPage(0);
             renderTable();
             renderFooter();
             onChange();
@@ -1136,7 +1141,7 @@
           if (n === pageSize) return;
           pageSize = n;
           saveSetting(ctx.context, 'pageSize', pageSize);
-          page = 0;
+          setPage(0);
           renderTable();
           renderFooter();
           onChange();
@@ -1157,14 +1162,14 @@
         if (!disabled) b.addEventListener('click', onClick);
         return b;
       }
-      pagWrap.appendChild(pBtn('«', page === 0, () => { page = 0; renderTable(); renderFooter(); }));
-      pagWrap.appendChild(pBtn('‹', page === 0, () => { page--; renderTable(); renderFooter(); }));
+      pagWrap.appendChild(pBtn('«', page === 0, () => { setPage(0); renderTable(); renderFooter(); }));
+      pagWrap.appendChild(pBtn('‹', page === 0, () => { setPage(page - 1); renderTable(); renderFooter(); }));
       const info = document.createElement('span');
       info.className = 'st-pag-info';
       info.textContent = (page + 1) + ' / ' + pages;
       pagWrap.appendChild(info);
-      pagWrap.appendChild(pBtn('›', page >= pages - 1, () => { page++; renderTable(); renderFooter(); }));
-      pagWrap.appendChild(pBtn('»', page >= pages - 1, () => { page = pages - 1; renderTable(); renderFooter(); }));
+      pagWrap.appendChild(pBtn('›', page >= pages - 1, () => { setPage(page + 1); renderTable(); renderFooter(); }));
+      pagWrap.appendChild(pBtn('»', page >= pages - 1, () => { setPage(pages - 1); renderTable(); renderFooter(); }));
       footer.appendChild(pagWrap);
     }
 

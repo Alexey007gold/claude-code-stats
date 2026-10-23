@@ -49,15 +49,17 @@ __TAIL__
 SUMMARY_TAIL = r"""
 const out = {};
 const snap = () => ({ skills: F.skill_summary, hooks: F.hook_summary, git: F.git_summary });
-filterData(0, ''); out.all = snap();
-filterData(7, ''); out.week = snap();
-filterData(0, 'alpha'); out.alpha = snap();
+allGlobalProjNames = ['alpha', 'beta'];
+filterData(0); out.all = snap();
+filterData(7); out.week = snap();
+globalProjSelection = new Set(['alpha']);
+filterData(0); out.alpha = snap();
 console.log(JSON.stringify(out));
 """
 
 RENDER_TAIL = r"""
 __RENDER__
-filterData(0, '');
+filterData(0);
 renderSkillsHooksGit();
 console.log(JSON.stringify({ hooks: els.hooksList.innerHTML }));
 """
