@@ -449,7 +449,8 @@ body.anon-mode .anon-blur { filter: blur(4px); user-select: none; }
    parity enforced by tools/check_css_tokens.py. */
 body.anon-mode .msg-content,
 body.anon-mode .msg-thinking,
-body.anon-mode .msg-tools { filter: blur(4px); user-select: none; }
+body.anon-mode .msg-tools,
+body.anon-mode .tool-input-popup-body { filter: blur(4px); user-select: none; }
 
 /* Session-detail page-local tokens (Flow-Canvas). Deliberately outside
    the VC-SHARED block: only this page knows them. */
@@ -749,8 +750,32 @@ body.flow-hidden .left-column { max-height: calc(100vh - 180px); }
 .msg-content code { background:var(--bg); padding:1px 4px; border-radius:3px; font-size:12px; }
 .msg-content pre { background:var(--bg); border-radius:6px; padding:12px; margin:8px 0; overflow-x:auto; }
 .msg-content pre code { background:transparent; padding:0; }
-.msg-tools { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-.tool-badge { background:var(--bg); padding:2px 8px; border-radius:4px; font-size:11px; color:var(--cyan); font-family:monospace; border:1px solid var(--border); max-width:350px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.msg-tools { display:flex; flex-direction:column; gap:4px; margin-top:8px; }
+.tool-badge { background:var(--bg); border:1px solid var(--border); border-radius:6px; font-size:11px; font-family:monospace; overflow:hidden; display:inline-flex; flex-direction:column; align-self:flex-start; max-width:100%; }
+.tool-badge.has-input { border-style:dashed; cursor:pointer; }
+.tool-badge.has-input:hover { border-color:var(--accent); }
+.tool-badge .tool-name { padding:2px 8px; color:var(--cyan); font-weight:600; background:var(--bg2); border-bottom:1px solid var(--border); }
+.tool-badge .tool-name:last-child { border-bottom:none; }
+.tool-badge .tool-detail { padding:2px 8px; color:var(--text); white-space:pre-wrap; word-break:break-word; }
+.tool-badge.agent { border-color:var(--accent); }
+.tool-badge.agent .tool-name { color:var(--accent2); background:var(--vc-accent-soft); }
+.tool-input-popup { display:none; position:fixed; z-index:1100; inset:0; background:var(--bg2); padding:16px; font-size:12px; color:var(--text); }
+.tool-input-popup-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border); font-size:12px; font-weight:600; color:var(--text2); font-family:var(--vc-font-mono); }
+.tool-input-popup-close { cursor:pointer; font-size:16px; color:var(--text2); line-height:1; padding:2px 6px; border-radius:4px; }
+.tool-input-popup-close:hover { background:var(--bg3); color:var(--text); }
+.tool-input-popup-body { overflow-y:auto; font-family:var(--vc-font-sans); }
+.tp-section { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text2); margin:12px 0 6px; padding-bottom:4px; border-bottom:1px solid var(--border); }
+.tp-section:first-child { margin-top:0; }
+.tp-section-error { color:var(--red); border-bottom-color:var(--red); }
+.tp-field, .tp-option { font-size:12px; margin:3px 0; }
+.tp-label { color:var(--text2); font-weight:600; }
+.tp-value { color:var(--text); word-break:break-all; }
+.tp-code { background:var(--bg3); border:1px solid var(--border); border-radius:4px; padding:8px 10px; margin:4px 0 8px; font-family:var(--vc-font-mono); font-size:11px; white-space:pre-wrap; word-break:break-word; min-height:2.5em; overflow-y:auto; color:var(--text); }
+.tp-code-error { border-color:var(--red); }
+.tp-diff { display:flex; gap:8px; margin:4px 0 8px; }
+.tp-diff-col { flex:1; min-width:0; display:flex; flex-direction:column; }
+.tp-diff-before .tp-code { border-color:var(--vc-neg); background:var(--vc-neg-soft); }
+.tp-diff-after .tp-code { border-color:var(--vc-pos); background:var(--vc-pos-soft); }
 .msg-expand { color:var(--accent2); cursor:pointer; font-size:12px; margin-top:4px; }
 .marker { padding:6px 16px; margin-bottom:8px; font-size:11px; border-radius:6px; display:flex; align-items:center; gap:8px; }
 .marker.hook { background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); color:var(--amber); }

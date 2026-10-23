@@ -1431,6 +1431,15 @@ def _search_transcript(session_id, project_dir_name):
     return jsonl_path, found_sudo_user
 
 
+def _tool_result_text(raw):
+    if isinstance(raw, list):
+        return "\n".join(
+            c.get("text", "") for c in raw
+            if isinstance(c, dict) and c.get("type") == "text"
+        )
+    return str(raw) if raw else ""
+
+
 def _messages_from_lines(_lines):
     """Build the replay-view message list from one transcript's raw lines."""
     messages = []
@@ -1451,6 +1460,7 @@ def _messages_from_lines(_lines):
     # response's real cost (final usage from its last line), not one
     # fragmented bubble per content block each stamped with a partial usage.
     _tid_to_tool = {}       # tool_use id -> tool name, for tool_result errors
+    _tid_to_info = {}
     _last_mode = None       # dedupe mode markers: emit only on change
     _last_perm = None       # dedupe permission-mode markers: emit only on change
     for obj in _merge_streamed_assistant_entries(_detail_objs):
@@ -1515,6 +1525,12 @@ def _messages_from_lines(_lines):
                         # Tool results carry no chat text, but failed ones become
                         # error / rejected markers right after the call.
                         for tr in tool_results:
+                            _paired = _tid_to_info.get(tr.get("tool_use_id", ""))
+                            if _paired is not None:
+                                _paired["result"] = {
+                                    "content": _tool_result_text(tr.get("content", "")),
+                                    "is_error": bool(tr.get("is_error", False)),
+                                }
                             if not tr.get("is_error"):
                                 continue
                             etxt = str(tr.get("content", ""))
@@ -1577,11 +1593,12 @@ def _messages_from_lines(_lines):
                             tool_name = block.get("name", "")
                             tool_input = block.get("input", {})
                             _tid = block.get("id", "")
+                            tool_info = {"name": tool_name, "input": tool_input}
                             if _tid:
                                 _tid_to_tool[_tid] = tool_name
-                            tool_info = {"name": tool_name}
+                                _tid_to_info[_tid] = tool_info
                             if tool_name == "Bash":
-                                tool_info["detail"] = tool_input.get("command", "")[:200]
+                                tool_info["detail"] = tool_input.get("command", "")
                             elif tool_name in ("Read", "Edit", "Write"):
                                 tool_info["detail"] = tool_input.get("file_path", "")
                             elif tool_name in ("Grep", "Glob"):
@@ -1589,9 +1606,9 @@ def _messages_from_lines(_lines):
                             elif tool_name == "Skill":
                                 tool_info["detail"] = tool_input.get("skill", "")
                             elif tool_name == "Agent":
-                                tool_info["detail"] = tool_input.get("description", "")[:100]
+                                tool_info["detail"] = tool_input.get("description", "")
                                 tool_info["agent_type"] = tool_input.get("subagent_type", "general-purpose")
-                                tool_info["agent_prompt"] = tool_input.get("prompt", "")[:2000]
+                                tool_info["agent_prompt"] = tool_input.get("prompt", "")
                             tools.append(tool_info)
 
                 text = "\n".join(text_parts)
