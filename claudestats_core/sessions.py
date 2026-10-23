@@ -1,5 +1,6 @@
 """Session state machine: fold parsed transcript objects into per-session
 aggregates (subagent linking, per-model buckets, daily splits)."""
+import re
 from dataclasses import dataclass
 
 from collections import defaultdict
@@ -317,6 +318,50 @@ def _attachment_hook_run(att, has_stop_summary, run_ids):
         if event == "SessionStart" or att.get("toolUseID") in run_ids:
             return None
     return hook_name
+
+
+_BASH_DELETE_RE = re.compile(r'(?<![\w.-])(?:git\s+rm\s+(?:--\S+\s+)*|rm\s+(?:-\S+\s+)*)([^\s;&|><\'"()]+)')
+_BASH_VIEW_RE = re.compile(r'(?<![\w.-])(?:cat|head|tail|less|more|bat|wc)\s+(?:-\S+\s+(?:\d+\s+)?)*([^\s;&|><\'"()]+)')
+_CHANGE_OPS = ("write", "edit", "delete")
+_VIEW_OPS = ("read", "view")
+
+
+def _looks_like_path(token):
+    return (bool(token) and not token.startswith("-") and not token.startswith("$")
+            and not any(ch in token for ch in "*?=")
+            and ("/" in token or "." in token))
+
+
+def bash_file_ops(command):
+    ops = []
+    for op, pattern in (("delete", _BASH_DELETE_RE), ("view", _BASH_VIEW_RE)):
+        for m in pattern.finditer(command or ""):
+            if _looks_like_path(m.group(1)):
+                ops.append((op, m.group(1)))
+    return ops
+
+
+def summarize_file_ops(file_ops):
+    ordered = sorted(file_ops or [], key=lambda o: o.get("timestamp", "") or "")
+    changes = []
+    viewed = []
+    seen = set()
+    for o in ordered:
+        op, path = o.get("op"), o.get("path")
+        if op in _CHANGE_OPS:
+            if changes and changes[-1]["op"] == op and changes[-1]["path"] == path:
+                continue
+            changes.append({"op": op, "path": path})
+        elif op in _VIEW_OPS and path not in seen:
+            seen.add(path)
+            viewed.append(path)
+    stats = {
+        "added": sum(1 for c in changes if c["op"] == "write"),
+        "edited": sum(1 for c in changes if c["op"] == "edit"),
+        "deleted": sum(1 for c in changes if c["op"] == "delete"),
+        "viewed": len(viewed),
+    }
+    return {"file_changes": changes, "viewed_files": viewed, "file_stats": stats}
 
 
 def absorb_file(sessions, meta, parsed_objs):
@@ -753,6 +798,13 @@ def absorb_file(sessions, meta, parsed_objs):
                                 sess["file_ops"].append({
                                     "op": tool_name.lower(),
                                     "path": file_path,
+                                    "timestamp": timestamp or "",
+                                })
+                        elif tool_name == "Bash":
+                            for op, path in bash_file_ops(block.get("input", {}).get("command", "")):
+                                sess["file_ops"].append({
+                                    "op": op,
+                                    "path": path,
                                     "timestamp": timestamp or "",
                                 })
 

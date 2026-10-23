@@ -34,6 +34,21 @@
   function totalTokens(s) {
     return (s.input_tokens||0) + (s.output_tokens||0) + (s.cache_read_tokens||0) + (s.cache_write_tokens||0);
   }
+  const FILE_STAT_KEYS = ['added', 'edited', 'deleted', 'viewed'];
+  function fileStat(s, key) {
+    return (s.file_stats && s.file_stats[key]) || 0;
+  }
+  function fileStatColumn(key, label, color) {
+    return { id: 'fs_' + key, label: label, group: 'activity', align: 'right', sortable: true,
+      defaultIn: [],
+      get: (s) => fileStat(s, key),
+      render: (s, ctx) => {
+        const v = fileStat(s, key);
+        if (v === 0) return '<span class="st-muted">—</span>';
+        return color ? '<span style="color:' + color + '">' + fmtNum(v, ctx.locale) + '</span>' : fmtNum(v, ctx.locale);
+      }
+    };
+  }
   function truncate(s, n) {
     s = String(s || '');
     if (s.length <= n) return s;
@@ -293,6 +308,10 @@
         return v === 0 ? '<span class="st-muted">—</span>' : fmtNum(v, ctx.locale);
       }
     },
+    fileStatColumn('added', '+ Added', 'var(--vc-pos)'),
+    fileStatColumn('edited', '~ Edited', 'var(--vc-accent)'),
+    fileStatColumn('deleted', '− Deleted', 'var(--vc-neg)'),
+    fileStatColumn('viewed', 'Viewed', ''),
     { id: 'agent_dispatches', label: 'Agents', group: 'activity', align: 'right', sortable: true,
       defaultIn: [],
       get: (s) => Array.isArray(s.agent_dispatches) ? s.agent_dispatches.length : 0,
@@ -338,13 +357,15 @@
     'cache_flush_count', 'file_ops_count', 'file_size_mb', 'error_count',
   ];
   function aggregate(sessions) {
-    const agg = { count: sessions.length, tools: {}, agent_count: 0 };
+    const agg = { count: sessions.length, tools: {}, agent_count: 0, file_stats: {} };
     SUM_FIELDS.forEach(f => { agg[f] = 0; });
+    FILE_STAT_KEYS.forEach(k => { agg.file_stats[k] = 0; });
     const projects = new Set();
     sessions.forEach(s => {
       SUM_FIELDS.forEach(f => { agg[f] += Number(s[f]) || 0; });
       if (s.tools) for (const k in s.tools) agg.tools[k] = (agg.tools[k] || 0) + (s.tools[k] || 0);
       if (Array.isArray(s.agent_dispatches)) agg.agent_count += s.agent_dispatches.length;
+      FILE_STAT_KEYS.forEach(k => { agg.file_stats[k] += fileStat(s, k); });
       if (s.project) projects.add(s.project);
     });
     agg.project_count = projects.size;

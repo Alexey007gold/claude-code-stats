@@ -147,6 +147,10 @@
     "col_flushes": "↻ Flushes",
     "col_tool_calls": "Tool Calls",
     "col_file_ops": "File Ops",
+    "col_fs_added": "+ Added",
+    "col_fs_edited": "~ Edited",
+    "col_fs_deleted": "− Deleted",
+    "col_fs_viewed": "Viewed",
     "col_agent_dispatches": "Agents",
     "col_file_size": "Size MB",
     "col_errors": "Errors",
@@ -390,7 +394,11 @@
     "ctx_input": "Input",
     "ctx_output": "Output",
     "ctx_total": "Context",
-    "ctx_turn": "Turn"
+    "ctx_turn": "Turn",
+    "files_changed": "Files Changed",
+    "files_viewed": "Files Viewed",
+    "file_op_write": "new",
+    "file_op_delete": "del"
   },
   "cacheFlush": {
     "cardTitle": "Cache-flush anomalies (no gap)",

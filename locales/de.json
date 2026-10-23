@@ -147,6 +147,10 @@
     "col_flushes": "\u21bb Flushes",
     "col_tool_calls": "Tool-Calls",
     "col_file_ops": "Datei-Ops",
+    "col_fs_added": "+ Neu",
+    "col_fs_edited": "~ Geändert",
+    "col_fs_deleted": "− Gelöscht",
+    "col_fs_viewed": "Gelesen",
     "col_agent_dispatches": "Agents",
     "col_file_size": "MB",
     "col_errors": "Fehler",
@@ -390,7 +394,11 @@
     "ctx_input": "Eingabe",
     "ctx_output": "Ausgabe",
     "ctx_total": "Kontext",
-    "ctx_turn": "Turn"
+    "ctx_turn": "Turn",
+    "files_changed": "Geänderte Dateien",
+    "files_viewed": "Gelesene Dateien",
+    "file_op_write": "neu",
+    "file_op_delete": "gelöscht"
   },
   "cacheFlush": {
     "cardTitle": "Cache-Flush-Anomalien (ohne Pause)",

@@ -9,7 +9,7 @@ from .plan_analysis import build_plan_analysis
 from .attribution import WRITE_CATEGORIES
 from .history import history_only_sessions
 from .pricing import build_pricing_warnings, get_model_display
-from .sessions import split_session_by_day
+from .sessions import split_session_by_day, summarize_file_ops
 
 
 def project_display_name(project_path):
@@ -259,6 +259,7 @@ def build_dashboard_data(sessions, stats_cache, dot_claude, history,
             "errors_by_source": dict(sess.get("errors_by_source", {})),
             "errors": [{"message": e["message"], "tool": e.get("tool", "unknown"), "source": e.get("source", "tool"), "category": e.get("category", "other"), "timestamp": e.get("timestamp", "")} for e in sess.get("errors", [])],
             "file_ops_count": len(sess.get("file_ops", [])),
+            "file_stats": summarize_file_ops(sess.get("file_ops"))["file_stats"],
             "git_ops": sess.get("git_ops", []),
             "source": sess.get("source", settings.SOURCE_LABEL),
             "is_subagent": bool(sess.get("is_subagent")),

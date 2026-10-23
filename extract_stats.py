@@ -49,6 +49,7 @@ from claudestats_core.sessions import (
     _merge_model_buckets, _absorb_subagent, _link_subagents,
     _day_from_ms, split_session_by_day,
     SessionFileMeta, absorb_file, finalize_sessions, rehydrate_session,
+    summarize_file_ops,
 )
 from claudestats_core.plan_analysis import (
     _month_day_clamped, _expand_billing_cycles, _recommend_tier,
@@ -2037,8 +2038,13 @@ def generate_session_pages(sessions, session_list, history=None):
 
         flow_data = build_session_flow(messages)
 
+        file_activity = summarize_file_ops(sessions.get(sid, {}).get("file_ops"))
         session_json = json.dumps({
-            "session": sess_data,
+            "session": {
+                **sess_data,
+                "file_changes": file_activity["file_changes"],
+                "viewed_files": file_activity["viewed_files"],
+            },
             "messages": messages,
         }, ensure_ascii=False)
         # Embedded inside <script>...</script>: a literal "</script>" inside any
@@ -2143,7 +2149,7 @@ def generate_project_pages(session_list, data=None):
                 memory_content = data["_memories"][proj_dir].get("content", "")
 
         # File ops aggregation
-        proj_file_ops = defaultdict(lambda: {"read": 0, "edit": 0, "write": 0})
+        proj_file_ops = defaultdict(lambda: {"read": 0, "edit": 0, "write": 0, "delete": 0, "view": 0})
         workflow_events = []
         file_ops_by_session = data.get("_file_ops_by_session", {}) if data else {}
         for s in proj_sessions:
