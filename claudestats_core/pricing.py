@@ -3,6 +3,18 @@ import re
 
 # ── Pricing (USD per 1M tokens) ───────────────────────────────────────────
 PRICING = {
+    # Opus 5.6: same rates as 5.5
+    "claude-opus-5-6": {
+        "input": 4.00, "output": 20.00,
+        "cache_read": 0.20, "cache_write_5m": 5.00, "cache_write_1h": 8.00,
+        "display": "Opus 5.6"
+    },
+    # Sonnet 5.6: same rates as 5.5
+    "claude-sonnet-5-6": {
+        "input": 2.00, "output": 10.00,
+        "cache_read": 0.10, "cache_write_5m": 2.50, "cache_write_1h": 4.00,
+        "display": "Sonnet 5.6"
+    },
     # Opus 5.5 (first model of the Claude 5.5 generation). Cheaper than Opus 5
     # across the board; cache reads are 0.05x base input instead of 0.1x.
     "claude-opus-5-5": {
