@@ -1733,12 +1733,13 @@ def _messages_from_lines(_lines):
     return messages
 
 
+def _script_json(value, **kwargs):
+    return json.dumps(value, ensure_ascii=False, **kwargs).replace("<", "\\u003c")
+
+
 def generate_dashboard(data):
     """Generate self-contained HTML dashboard with embedded data."""
-    data_json = json.dumps(data, ensure_ascii=False)
-    # Same </script>-in-string protection as session pages: avoid premature
-    # script-tag close when any embedded text contains "</...".
-    data_json_inline = data_json.replace("</", "<\\/")
+    data_json_inline = _script_json(data)
 
     if TEMPLATE_HTML.exists():
         with open(TEMPLATE_HTML, "r", encoding="utf-8") as f:
@@ -1855,10 +1856,8 @@ def _font_face_css():
 
 def _locale_script_tag():
     """Inline the locale as window.__LOCALE__ so bundled page/component JS
-    can resolve UI strings at runtime. Must be emitted BEFORE the JS bundle.
-    "</" is escaped so no embedded string can close the script tag early."""
-    locale_json = json.dumps(LOCALE, ensure_ascii=False).replace("</", "<\\/")
-    return f"<script>window.__LOCALE__ = {locale_json};</script>"
+    can resolve UI strings at runtime. Must be emitted BEFORE the JS bundle."""
+    return f"<script>window.__LOCALE__ = {_script_json(LOCALE)};</script>"
 
 
 def _get_html_template():
@@ -2080,24 +2079,18 @@ def generate_session_pages(sessions, session_list, history=None):
         flow_data = build_session_flow(messages)
 
         file_activity = summarize_file_ops(sessions.get(sid, {}).get("file_ops"))
-        session_json = json.dumps({
+        session_json = _script_json({
             "session": {
                 **sess_data,
                 "file_changes": file_activity["file_changes"],
                 "viewed_files": file_activity["viewed_files"],
             },
             "messages": messages,
-        }, ensure_ascii=False)
-        # Embedded inside <script>...</script>: a literal "</script>" inside any
-        # message text (e.g. when the user pastes HTML / discusses inline scripts)
-        # would close the script tag prematurely and break the page. Escape the
-        # boundary case; "<\/" is equivalent to "</" inside a JS string literal.
-        session_json = session_json.replace("</", "<\\/")
+        })
 
         html = _get_session_html_template()
         html = html.replace('"__SESSION_DATA__"', session_json)
-        flow_json = json.dumps(flow_data, ensure_ascii=False, separators=(',', ':'))
-        flow_json = flow_json.replace("</", "<\\/")
+        flow_json = _script_json(flow_data, separators=(',', ':'))
         html = html.replace('"__FLOW_DATA__"', flow_json)
         html = html.replace('__VERSION__', VERSION)
         body_classes = "flow-hidden" if CONFIG.get("hide_session_flow", False) else ""
@@ -2245,7 +2238,7 @@ def generate_project_pages(session_list, data=None):
         slug = re.sub(r'[^a-zA-Z0-9_-]', '_', proj_name.replace('/', '_'))
         slug_map[proj_name] = slug
 
-        project_json = json.dumps({
+        project_json = _script_json({
             "name": proj_name,
             "sessions": proj_sessions,
             "stats": {
@@ -2262,7 +2255,7 @@ def generate_project_pages(session_list, data=None):
             "agent_types": dict(sorted(proj_agent_types.items(), key=lambda x: -x[1])),
             "git_ops": {"commits": proj_commits, "pushes": proj_pushes, "prs": proj_prs},
             "error_count": proj_errors,
-        }, ensure_ascii=False)
+        })
 
         # The page is a pure function of this payload and the template, so
         # an unchanged key means an identical file. Leaving it on disk keeps
